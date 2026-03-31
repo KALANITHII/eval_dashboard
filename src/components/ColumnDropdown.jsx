@@ -52,7 +52,13 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                 setOpen(false)
             }
         }
-        function scrollHandler() { setOpen(false) }
+
+        function scrollHandler(e) {
+            // Only close if scrolling outside the dropdown
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+                setOpen(false)
+            }
+        }
 
         document.addEventListener('mousedown', handler)
         window.addEventListener('scroll', scrollHandler, true)
@@ -97,29 +103,65 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                     className="z-[100] w-52 bg-gray-900 border border-gray-700
                         rounded shadow-2xl shadow-black/80 py-1 scrollbar-thin"
                 >
+                    <div className="px-3 py-2 border-b border-gray-800 flex items-center justify-between bg-gray-900/50 sticky top-0 z-20">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">Visibility</span>
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                const allInGroups = COLUMN_GROUPS.flatMap(g => g.cols);
+                                const someMissing = allInGroups.some(c => !visibleColumns.includes(c));
+                                if (someMissing) {
+                                    allInGroups.forEach(c => {
+                                        if (!visibleColumns.includes(c)) onToggle(c);
+                                    });
+                                } else {
+                                    // Keep core at least? Or just toggle all. 
+                                    // Let's just toggle the ones currently in visibleColumns that are in groups
+                                    allInGroups.forEach(c => {
+                                        if (visibleColumns.includes(c)) onToggle(c);
+                                    });
+                                }
+                            }}
+                            className="text-[10px] text-amber-500 hover:text-amber-400 font-bold uppercase transition-colors"
+                        >
+                            {COLUMN_GROUPS.flatMap(g => g.cols).every(c => visibleColumns.includes(c)) ? 'None' : 'All'}
+                        </button>
+                    </div>
                     {COLUMN_GROUPS.map((group) => {
                         const groupCols = group.cols.filter((c) => allColumns.includes(c))
                         if (!groupCols.length) return null
                         return (
                             <div key={group.label} className="border-b border-gray-800 last:border-b-0 pb-1 mb-1 last:mb-0 last:pb-0">
-                                <p className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-gray-500 font-semibold sticky top-0 bg-gray-900 z-10">
+                                <p className="px-3 pt-3 pb-1.5 text-[10px] uppercase tracking-widest text-gray-500 font-bold bg-gray-900">
                                     {group.label}
                                 </p>
-                                {groupCols.map((col) => (
-                                    <label
-                                        key={col}
-                                        className="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-300
-                                hover:bg-gray-800 cursor-pointer transition-colors"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={visibleColumns.includes(col)}
-                                            onChange={() => onToggle(col)}
-                                            className="accent-amber-400 h-3 w-3 rounded focus:ring-0"
-                                        />
-                                        <span className="font-mono truncate">{col}</span>
-                                    </label>
-                                ))}
+                                {groupCols.map((col) => {
+                                    const isVisible = visibleColumns.includes(col);
+                                    return (
+                                        <label
+                                            key={col}
+                                            className={`flex items-center gap-3 px-3 py-2.5 text-xs cursor-pointer transition-all
+                                                ${isVisible ? 'bg-gray-800/20 text-gray-100' : 'text-gray-400 hover:text-gray-200'}
+                                                hover:bg-gray-800/80 group`}
+                                        >
+                                            <div className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors
+                                                ${isVisible ? 'bg-amber-500 border-amber-500' : 'border-gray-700 bg-gray-800 group-hover:border-gray-500'}`}>
+                                                {isVisible && (
+                                                    <svg className="w-3 h-3 text-gray-900" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="3">
+                                                        <polyline points="2 6 5 9 10 3" />
+                                                    </svg>
+                                                )}
+                                            </div>
+                                            <input
+                                                type="checkbox"
+                                                checked={isVisible}
+                                                onChange={() => onToggle(col)}
+                                                className="hidden"
+                                            />
+                                            <span className="font-medium truncate">{col}</span>
+                                        </label>
+                                    );
+                                })}
                             </div>
                         )
                     })}
