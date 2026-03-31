@@ -1,0 +1,178 @@
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import SearchBar from './SearchBar'
+import ChipBar from './ChipBar'
+import ExperimentList from './ExperimentList'
+import IndexSummaryCard from './IndexSummaryCard'
+import ExperimentTable, { DEFAULT_VISIBLE_COLUMNS, ALL_COLUMNS } from './ExperimentTable'
+import { useIndexData } from '../hooks/useIndexData'
+import { useExperiment } from '../hooks/useExperiment'
+
+/**
+ * Self-contained experiment panel (base or compare).
+ * Props:
+ *   side            – "base" | "compare"
+ *   baseData        – ExperimentRow[] | null (compare panel only — base experiment rows for diff)
+ *   baseTableName   – string | null (compare panel only — name label for summary card badge)
+ *   onExperimentLoad – fn(data: ExperimentRow[] | null)
+ */
+export default function Panel({ side, baseData, baseTableName, onExperimentLoad }) {
+    const isCompare = side === 'compare'
+
+    // ── Index data ───────────────────────────────────────────────────────
+    const { data: indexRows, loading: loadingIndex, error: indexError, refetch } = useIndexData()
+
+    // ── Local filter state ───────────────────────────────────────────────
+    const [searchQuery, setSearchQuery] = useState('')
+    const [columnFilters, setColumnFilters] = useState({})
+
+    // ── Selection ────────────────────────────────────────────────────────
+    const [selectedRow, setSelectedRow] = useState(null)
+
+    // ── Experiment data ──────────────────────────────────────────────────
+    const { data: experimentData, loading: loadingExperiment, error: expError } =
+        useExperiment(selectedRow?.table_name ?? null)
+
+    // Notify parent when experiment data changes
+    useEffect(() => {
+        onExperimentLoad(experimentData ?? null)
+    }, [experimentData, onExperimentLoad])
+
+    // ── Column visibility ────────────────────────────────────────────────
+    const [visibleColumns, setVisibleColumns] = useState(DEFAULT_VISIBLE_COLUMNS)
+
+    const toggleColumn = useCallback((col) => {
+        setVisibleColumns((prev) =>
+            prev.includes(col) ? prev.filter((c) => c !== col) : [...prev, col],
+        )
+    }, [])
+
+    // ── Column filter toggle ──────────────────────────────────────────
+    const handleFilterChange = useCallback((col, values) => {
+        setColumnFilters((prev) => {
+            const next = { ...prev }
+            if (values.length === 0) delete next[col]
+            else next[col] = values
+            return next
+        })
+    }, [])
+
+    // ── Filtered list ────────────────────────────────────────────────────
+    const filteredRows = useMemo(() => {
+        if (!indexRows) return []
+
+        // If an experiment is selected, only show that one (clutter reduction)
+        if (selectedRow) {
+            return [selectedRow]
+        }
+
+        let rows = indexRows
+
+        // Search filter
+        const q = searchQuery.toLowerCase().trim()
+        if (q) {
+            rows = rows.filter((r) => r.table_name.toLowerCase().includes(q))
+        }
+
+        // Column filters (AND between columns, OR within column values)
+        Object.entries(columnFilters).forEach(([col, values]) => {
+            if (values.length > 0) {
+                rows = rows.filter((r) => values.includes(r[col]))
+            }
+        })
+
+        return rows
+    }, [indexRows, searchQuery, columnFilters, selectedRow])
+
+    // ── Clear (compare panel only) ───────────────────────────────────────
+    const handleClear = () => {
+        setSelectedRow(null)
+        setSearchQuery('')
+        setColumnFilters({})
+    }
+
+    // ── Accent colors ────────────────────────────────────────────────────
+    const panelAccent = isCompare ? 'border-cyan-900' : 'border-amber-900'
+    const headerAccent = isCompare
+        ? 'text-cyan-400 border-cyan-900'
+        : 'text-amber-400 border-amber-900'
+
+    return (
+        <div className={`flex flex-col h-full overflow-hidden border-r ${panelAccent} bg-gray-900`}>
+
+            {/* ── Panel header ─────────────────────────────────────────────── */}
+            <div className={`flex items-center justify-between px-3 py-2 border-b ${headerAccent} bg-gray-950 shrink-0`}>
+                <span className={`text-xs font-semibold uppercase tracking-widest ${isCompare ? 'text-cyan-400' : 'text-amber-400'}`}>
+                    {isCompare ? '⚡ Compare Panel' : '📊 Base Panel'}
+                </span>
+                {selectedRow && (
+                    <button
+                        onClick={handleClear}
+                        className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-gray-500 hover:text-gray-300 hover:bg-gray-800 rounded transition-all focus:outline-none"
+                    >
+                        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m0 0H15" />
+                        </svg>
+                        Reload List
+                    </button>
+                )}
+            </div>
+
+            {/* ── Sticky search + chips ─────────────────────────────────────── */}
+            <div className="shrink-0 px-3 pt-3 pb-2 bg-gray-900 border-b border-gray-800">
+                <SearchBar value={searchQuery} onChange={setSearchQuery} />
+                <ChipBar
+                    indexRows={indexRows}
+                    columnFilters={columnFilters}
+                    onFilterChange={handleFilterChange}
+                />
+            </div>
+
+            {/* ── Experiment list (scrollable, max ~30%) ────────────────────── */}
+            <div className="overflow-y-auto border-b border-gray-800" style={{ maxHeight: '30%' }}>
+                <ExperimentList
+                    rows={filteredRows}
+                    activeChips={Object.keys(columnFilters)}
+                    selectedTableName={selectedRow?.table_name}
+                    onSelect={setSelectedRow}
+                    loading={loadingIndex}
+                    error={indexError}
+                />
+                {indexError && (
+                    <div className="px-3 pb-2">
+                        <button
+                            onClick={refetch}
+                            className="text-xs text-amber-400 hover:text-amber-300 underline underline-offset-2"
+                        >
+                            Retry
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {/* ── Summary card ─────────────────────────────────────────────── */}
+            <div className="shrink-0">
+                <IndexSummaryCard
+                    row={selectedRow}
+                    side={side}
+                    baseTableName={isCompare ? baseTableName : undefined}
+                />
+            </div>
+
+            {/* ── Experiment table (flex-1) ─────────────────────────────────── */}
+            <ExperimentTable
+                data={experimentData}
+                tableName={selectedRow?.table_name ?? null}
+                visibleColumns={visibleColumns}
+                onColumnToggle={toggleColumn}
+                baseData={isCompare ? baseData : null}
+                loading={loadingExperiment}
+            />
+
+            {expError && (
+                <div className="shrink-0 px-3 py-1.5 bg-red-950 border-t border-red-900">
+                    <span className="text-xs text-red-400">{expError}</span>
+                </div>
+            )}
+        </div>
+    )
+}
