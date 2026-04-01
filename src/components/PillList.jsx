@@ -22,7 +22,7 @@ export default function PillList({ value }) {
             {visible.map((item, i) => (
                 <span
                     key={i}
-                    className="inline-block px-1.5 py-0.5 bg-gray-700 text-gray-300 rounded text-xs font-mono border border-gray-600"
+                    className="inline-block px-1.5 py-0.5 bg-[var(--bg-card)] text-[var(--text-main)] rounded-md text-[10px] font-mono border border-[var(--border-main)] transition-colors"
                 >
                     {item}
                 </span>
@@ -30,18 +30,18 @@ export default function PillList({ value }) {
             {overflow.length > 0 && (
                 <div className="relative inline-block">
                     <span
-                        className="inline-block px-1.5 py-0.5 bg-gray-600 text-gray-300 rounded text-xs font-mono cursor-default border border-gray-500 hover:bg-gray-500 transition-colors"
+                        className="inline-block px-1.5 py-0.5 bg-[var(--accent-muted)] text-[var(--accent)] rounded-md text-[10px] font-black font-mono cursor-default border border-[var(--accent)]/30 hover:bg-[var(--accent)] hover:text-white transition-all shadow-sm"
                         onMouseEnter={() => setShowTooltip(true)}
                         onMouseLeave={() => setShowTooltip(false)}
                     >
                         +{overflow.length} more
                     </span>
                     {showTooltip && (
-                        <div className="absolute left-0 top-full mt-1 z-30 min-w-max max-w-xs bg-gray-800 border border-gray-600 rounded shadow-xl p-2">
-                            <p className="text-xs text-gray-400 mb-1 font-semibold">All items:</p>
-                            <div className="flex flex-wrap gap-1">
+                        <div className="absolute left-0 bottom-full mb-2 z-[60] min-w-max max-w-xs bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl shadow-2xl p-2.5 animate-in fade-in slide-in-from-bottom-1 duration-200">
+                            <p className="text-[9px] text-[var(--text-muted)] mb-1.5 font-black uppercase tracking-widest px-0.5">Hidden layers:</p>
+                            <div className="flex flex-wrap gap-1.5">
                                 {overflow.map((item, i) => (
-                                    <span key={i} className="text-xs font-mono text-gray-300 bg-gray-700 px-1.5 py-0.5 rounded">
+                                    <span key={i} className="text-[10px] font-mono font-medium text-[var(--text-main)] bg-[var(--bg-card)] px-1.5 py-0.75 rounded-md border border-[var(--border-main)]">
                                         {item}
                                     </span>
                                 ))}

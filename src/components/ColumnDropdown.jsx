@@ -75,9 +75,9 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
             <button
                 ref={buttonRef}
                 onClick={toggleOpen}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-800 border border-gray-700 rounded
-                   text-xs text-gray-300 hover:border-gray-500 hover:text-gray-100 transition-colors
-                   focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--bg-app)] border border-[var(--border-main)] rounded-lg
+                   text-xs text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all
+                   focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 shadow-sm"
             >
                 <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                     <rect x="1" y="3" width="14" height="1.5" rx="0.5" />
@@ -85,7 +85,7 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                     <rect x="1" y="11.5" width="14" height="1.5" rx="0.5" />
                 </svg>
                 Columns ▾
-                <span className="ml-0.5 text-[10px] bg-gray-700 text-gray-400 rounded px-1">
+                <span className="ml-1 text-[10px] bg-[var(--bg-panel)] text-[var(--text-muted)] rounded-md px-1.5 border border-[var(--border-main)]">
                     {visibleCount}/{allColumns.length}
                 </span>
             </button>
@@ -100,11 +100,11 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                         maxHeight: coords.maxHSec,
                         overflowY: 'scroll', // Forced scroll as requested
                     }}
-                    className="z-[100] w-52 bg-gray-900 border border-gray-700
-                        rounded shadow-2xl shadow-black/80 py-1 scrollbar-thin"
+                    className="z-[100] w-52 bg-[var(--bg-panel)] border border-[var(--border-main)]
+                        rounded-xl shadow-2xl shadow-black/80 py-1 scrollbar-thin transition-colors"
                 >
-                    <div className="px-3 py-2 border-b border-gray-800 flex items-center justify-between bg-gray-900/50 sticky top-0 z-20">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">Visibility</span>
+                    <div className="px-3 py-2 border-b border-[var(--border-main)] flex items-center justify-between bg-[var(--bg-header)] sticky top-0 z-20">
+                        <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-tight">Visibility</span>
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -115,14 +115,12 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                                         if (!visibleColumns.includes(c)) onToggle(c);
                                     });
                                 } else {
-                                    // Keep core at least? Or just toggle all. 
-                                    // Let's just toggle the ones currently in visibleColumns that are in groups
                                     allInGroups.forEach(c => {
                                         if (visibleColumns.includes(c)) onToggle(c);
                                     });
                                 }
                             }}
-                            className="text-[10px] text-amber-500 hover:text-amber-400 font-bold uppercase transition-colors"
+                            className="text-[10px] text-[var(--accent)] hover:underline font-black uppercase transition-colors"
                         >
                             {COLUMN_GROUPS.flatMap(g => g.cols).every(c => visibleColumns.includes(c)) ? 'None' : 'All'}
                         </button>
@@ -131,8 +129,8 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                         const groupCols = group.cols.filter((c) => allColumns.includes(c))
                         if (!groupCols.length) return null
                         return (
-                            <div key={group.label} className="border-b border-gray-800 last:border-b-0 pb-1 mb-1 last:mb-0 last:pb-0">
-                                <p className="px-3 pt-3 pb-1.5 text-[10px] uppercase tracking-widest text-gray-500 font-bold bg-gray-900">
+                            <div key={group.label} className="border-b border-[var(--border-main)] last:border-b-0 pb-1 mb-1 last:mb-0 last:pb-0">
+                                <p className="px-3 pt-3 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-black bg-[var(--bg-header)]/50">
                                     {group.label}
                                 </p>
                                 {groupCols.map((col) => {
@@ -141,13 +139,13 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                                         <label
                                             key={col}
                                             className={`flex items-center gap-3 px-3 py-2.5 text-xs cursor-pointer transition-all
-                                                ${isVisible ? 'bg-gray-800/20 text-gray-100' : 'text-gray-400 hover:text-gray-200'}
-                                                hover:bg-gray-800/80 group`}
+                                                ${isVisible ? 'bg-[var(--accent-muted)] text-[var(--text-main)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}
+                                                hover:bg-gray-800/10 dark:hover:bg-white/5 group`}
                                         >
-                                            <div className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors
-                                                ${isVisible ? 'bg-amber-500 border-amber-500' : 'border-gray-700 bg-gray-800 group-hover:border-gray-500'}`}>
+                                            <div className={`shrink-0 w-4 h-4 rounded-md border flex items-center justify-center transition-all
+                                                ${isVisible ? 'bg-[var(--accent)] border-[var(--accent)] shadow-sm' : 'border-[var(--border-main)] bg-[var(--bg-app)] group-hover:border-[var(--text-muted)]'}`}>
                                                 {isVisible && (
-                                                    <svg className="w-3 h-3 text-gray-900" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="3">
+                                                    <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="3">
                                                         <polyline points="2 6 5 9 10 3" />
                                                     </svg>
                                                 )}
@@ -158,7 +156,7 @@ export default function ColumnDropdown({ allColumns, visibleColumns, onToggle })
                                                 onChange={() => onToggle(col)}
                                                 className="hidden"
                                             />
-                                            <span className="font-medium truncate">{col}</span>
+                                            <span className="font-semibold truncate">{col}</span>
                                         </label>
                                     );
                                 })}

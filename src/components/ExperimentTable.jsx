@@ -1,10 +1,14 @@
-import { useMemo } from 'react'
-import { formatMetric, formatBoolean, parsePillList, getMetricColor, cn } from '../utils/formatUtils'
-import { computeDiff, METRIC_COLUMNS } from '../utils/diffUtils'
+import { useMemo, useRef, useState, useCallback } from 'react'
+import { AgGridReact } from 'ag-grid-react'
+import { useTheme } from '../context/ThemeContext'
+import { formatBoolean, cn } from '../utils/formatUtils'
+import { METRIC_COLUMNS } from '../utils/diffUtils'
 import MetricBadge from './MetricBadge'
 import PillList from './PillList'
 import ColumnDropdown from './ColumnDropdown'
 import ExportCSVButton from './ExportCSVButton'
+import FilterPanel from './FilterPanel'
+import { computeDiff } from '../utils/diffUtils'
 
 const LIST_COLS = ['vector_search', 'bm25', 'before_rr', 'after_rr', 'retrived']
 const BOOL_COLS = ['hybrid_search', 'query_reformulation', 'reranking']
@@ -23,15 +27,48 @@ export const ALL_COLUMNS = [
     'hybrid_search', 'query_reformulation', 'reranking',
 ]
 
+// ── Custom Cell Renderers ──────────────────────────────────────────
+
+const MetricRenderer = ({ value, colDef, context }) => {
+    const col = colDef.field
+    const diff = context.diffMap?.get(context.rowIdMap?.get(context.data))?.get(col)
+    const hasDiff = diff && diff.direction !== 'same'
+
+    return (
+        <span className={cn(
+            'flex items-center h-full gap-1.5 px-0',
+            hasDiff && diff.direction === 'up' && 'bg-[var(--diff-up-bg)] rounded px-1 -mx-1',
+            hasDiff && diff.direction === 'down' && 'bg-[var(--diff-down-bg)] rounded px-1 -mx-1',
+        )}>
+            <MetricBadge value={value} />
+            {hasDiff && (
+                <span className={cn(
+                    'text-[10px] font-mono font-black tabular-nums',
+                    diff.direction === 'up' ? 'text-[var(--diff-up-text)]' : 'text-[var(--diff-down-text)]',
+                )}>
+                    {diff.direction === 'up' ? '▲' : '▼'}{Math.abs(diff.delta).toFixed(4)}
+                </span>
+            )}
+        </span>
+    )
+}
+
+const ListRenderer = ({ value }) => <PillList value={value} />
+const BooleanRenderer = ({ value }) => <span className="text-xs font-mono font-medium text-[var(--text-main)]">{formatBoolean(value)}</span>
+const TypeRenderer = ({ value }) => value ? (
+    <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-main)] tracking-widest shadow-sm">
+        {value}
+    </span>
+) : <span className="text-[var(--text-muted)] opacity-50">—</span>
+
+const QuestionRenderer = ({ value }) => (
+    <span className="block text-[var(--text-main)] font-medium leading-relaxed py-2 transition-colors">
+        {value || <span className="text-[var(--text-muted)] opacity-50">—</span>}
+    </span>
+)
+
 /**
- * Main experiment data table with diff highlighting.
- * Props:
- *   data           – ExperimentRow[] | null
- *   tableName      – string
- *   visibleColumns – string[]
- *   onColumnToggle – fn(col)
- *   baseData       – ExperimentRow[] | null (compare panel only)
- *   loading        – bool
+ * Main experiment data table with AG Grid + custom FilterPanel.
  */
 export default function ExperimentTable({
     data,
@@ -41,165 +78,195 @@ export default function ExperimentTable({
     baseData,
     loading,
 }) {
-    const diffMap = useMemo(
-        () => (baseData && data ? computeDiff(baseData, data) : null),
-        [baseData, data],
-    )
+    const gridRef = useRef()
+    const { theme } = useTheme()
+
+    // ── Filtered data (driven by FilterPanel) ─────────────────────────
+    const [filteredData, setFilteredData] = useState(null)
+
+    const handleFilteredData = useCallback((rows) => {
+        setFilteredData(rows)
+    }, [])
+
+    // Reset filtered data when experiment changes
+    const effectiveData = filteredData ?? data
+
+    // ── Diff computation ──────────────────────────────────────────────
+    const rowIdMap = useMemo(() => {
+        if (!data) return null
+        const map = new Map()
+        data.forEach(row => map.set(row, row.question))
+        return map
+    }, [data])
+
+    const diffMap = useMemo(() => {
+        if (!baseData || !data) return null
+        return computeDiff ? computeDiff(baseData, data) : null
+    }, [baseData, data])
+
+    const columnDefs = useMemo(() => {
+        const defs = [
+            {
+                headerName: '#',
+                valueGetter: (params) => params.node.rowIndex + 1,
+                width: 60,
+                pinned: 'left',
+                sortable: false,
+                filter: false,
+                cellClass: 'text-center text-[var(--text-muted)] font-mono font-medium border-r border-[var(--border-main)] transition-colors',
+            }
+        ]
+
+        visibleColumns.forEach(col => {
+            const def = {
+                headerName: col.toUpperCase(),
+                field: col,
+                flex: col === 'question' || col === 'reformulated_question' ? 2 : 1,
+                minWidth: col === 'question' ? 300 : 120,
+                // Disable AG Grid's built-in filter (we have our own panel)
+                filter: false,
+            }
+
+            if (METRIC_COLUMNS.includes(col)) {
+                def.cellRenderer = MetricRenderer
+            } else if (LIST_COLS.includes(col)) {
+                def.cellRenderer = ListRenderer
+            } else if (BOOL_COLS.includes(col)) {
+                def.cellRenderer = BooleanRenderer
+            } else if (col === 'type') {
+                def.cellRenderer = TypeRenderer
+            } else if (col === 'question' || col === 'reformulated_question') {
+                def.cellRenderer = QuestionRenderer
+                def.autoHeight = true
+            }
+
+            defs.push(def)
+        })
+
+        return defs
+    }, [visibleColumns])
+
+    const defaultColDef = useMemo(() => ({
+        sortable: true,
+        filter: false,
+        resizable: true,
+        headerClass: 'text-[9px] uppercase font-black tracking-[0.1em] text-[var(--text-muted)] bg-[var(--bg-header)] border-b border-[var(--border-main)] transition-colors opacity-80',
+        cellClass: 'border-b border-[var(--border-main)] flex items-center transition-colors duration-200 py-2',
+    }), [])
+
+    const gridContext = useMemo(() => ({
+        diffMap,
+        rowIdMap,
+    }), [diffMap, rowIdMap])
+
+    // ── Row count display ─────────────────────────────────────────────
+    const totalRows = data?.length ?? 0
+    const shownRows = effectiveData?.length ?? 0
+    const isFiltered = filteredData !== null && shownRows !== totalRows
 
     return (
-        <div className="flex flex-col flex-1 overflow-hidden border-t border-gray-800 min-h-0">
-            {/* Toolbar */}
-            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-gray-900 shrink-0 border-b border-gray-800">
-                {/* Comparison badge (compare panel) */}
-                {baseData && tableName && (
-                    <span className="text-[10px] bg-cyan-900/40 text-cyan-300 border border-cyan-800 rounded px-2 py-0.5 font-mono">
-                        ⚡ Comparing with base
-                    </span>
-                )}
-                <div className="flex-1" />
+        <div className="flex flex-col flex-1 overflow-hidden border-t border-[var(--border-main)] min-h-0 bg-[var(--bg-app)]">
+            {/* ── Toolbar ─────────────────────────────────────────────── */}
+            <div className="flex items-center justify-between gap-4 px-4 py-2 bg-[var(--bg-header)] shrink-0 border-b border-[var(--border-main)] shadow-sm z-10">
+                <div className="flex items-center gap-3">
+                    {baseData && tableName && (
+                        <div className="flex items-center gap-2 px-2.5 py-1 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 rounded-lg">
+                            <span className="text-[10px] font-black uppercase tracking-widest animate-pulse">Comparison Active</span>
+                            <div className="h-3 w-px bg-cyan-500/20" />
+                            <span className="text-[10px] font-mono font-black italic opacity-70">Δ vs Baseline</span>
+                        </div>
+                    )}
+                    {data && (
+                        <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                            {isFiltered ? (
+                                <><span className="text-[var(--accent)] font-bold">{shownRows}</span> / {totalRows} rows</>
+                            ) : (
+                                <>{totalRows} rows</>
+                            )}
+                        </span>
+                    )}
+                </div>
                 <div className="flex items-center gap-2">
                     <ColumnDropdown
                         allColumns={ALL_COLUMNS}
                         visibleColumns={visibleColumns}
                         onToggle={onColumnToggle}
                     />
+                    <div className="w-px h-4 bg-[var(--border-main)] mx-1" />
                     <ExportCSVButton tableName={tableName} />
                 </div>
             </div>
 
-            {/* Table area */}
+            {/* ── Filter panel (only shown when data is loaded) ────────── */}
+            {data && (
+                <FilterPanel
+                    columns={visibleColumns}
+                    data={data}
+                    onFilteredData={handleFilteredData}
+                />
+            )}
+
+            {/* ── Grid Area ────────────────────────────────────────────── */}
             {loading ? (
-                <div className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-gray-500 bg-gray-950">
-                    <span className="inline-block h-6 w-6 rounded-full border-2 border-gray-600 border-t-amber-400 animate-spin" />
-                    Loading experiment data…
+                <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] opacity-60">
+                    <div className="relative">
+                        <div className="w-12 h-12 rounded-full border-2 border-[var(--border-main)] border-t-[var(--accent)] animate-spin" />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-2 h-2 bg-[var(--accent)] rounded-full animate-ping" />
+                        </div>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                        <p className="text-[10px] text-[var(--text-main)] font-black uppercase tracking-[0.25em]">Hydrating Neural Layers</p>
+                        <p className="text-[9px] text-[var(--text-muted)] italic">Synchronizing experiment data metrics…</p>
+                    </div>
                 </div>
             ) : !data ? (
-                <div className="flex-1 flex items-center justify-center text-sm text-gray-600 bg-gray-950">
-                    No experiment selected — pick one from the list above
+                <div className="flex-1 flex flex-col items-center justify-center gap-5 bg-[var(--bg-app)] p-12">
+                    <div className="w-16 h-16 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-main)] flex items-center justify-center shadow-inner opacity-40">
+                        <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.628.251a2 2 0 01-1.268 0l-.628-.251a6 6 0 00-3.86-.517l-2.387.477a2 2 0 00-1.022.547l-.953 1.906A2 2 0 001.996 17.5V20a2 2 0 002 2h16a2 2 0 002-2v-2.5a2 2 0 00-1.572-1.906l-.953-1.906z" />
+                        </svg>
+                    </div>
+                    <div className="flex flex-col items-center gap-2 max-w-[280px]">
+                        <p className="text-[11px] text-[var(--text-main)] font-black uppercase tracking-[0.2em] text-center">Data Intelligence Offline</p>
+                        <p className="text-[10px] text-[var(--text-muted)] text-center leading-relaxed opacity-70">
+                            Select an experiment from the workspace above to reveal low-level telemetry and RAG performance insights.
+                        </p>
+                    </div>
+                </div>
+            ) : effectiveData && effectiveData.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-[var(--bg-app)] opacity-70">
+                    <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 4h18M7 10h10M11 16h2" />
+                    </svg>
+                    <p className="text-[11px] text-[var(--text-muted)] font-bold uppercase tracking-widest">No Rows Match</p>
+                    <p className="text-[10px] text-[var(--text-muted)] opacity-60">Try adjusting or clearing your filters.</p>
                 </div>
             ) : (
-                <div className="flex-1 overflow-auto">
-                    <table className="min-w-max w-full text-xs border-separate border-spacing-0">
-                        <thead className="sticky top-0 z-10">
-                            <tr>
-                                <th className="px-2 py-2 text-center text-[10px] uppercase tracking-widest text-gray-500 bg-gray-900 border-b border-r border-gray-800 w-8 font-semibold">
-                                    #
-                                </th>
-                                {visibleColumns.map((col) => (
-                                    <th
-                                        key={col}
-                                        className="px-3 py-2 text-left text-[10px] uppercase tracking-widest text-gray-500 bg-gray-900 border-b border-gray-800 whitespace-nowrap font-semibold"
-                                    >
-                                        {col}
-                                        {diffMap && METRIC_COLUMNS.includes(col) && (
-                                            <span className="ml-1 text-gray-700 normal-case tracking-normal font-normal">Δ</span>
-                                        )}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.map((row, idx) => (
-                                <DataRow
-                                    key={row.id ?? idx}
-                                    row={row}
-                                    idx={idx}
-                                    visibleColumns={visibleColumns}
-                                    diff={diffMap?.get(row.question)}
-                                />
-                            ))}
-                        </tbody>
-                    </table>
+                <div className={cn(
+                    "flex-1 w-full transition-colors",
+                    theme === 'dark' ? 'ag-theme-balham-dark' : 'ag-theme-balham'
+                )}>
+                    <AgGridReact
+                        ref={gridRef}
+                        rowData={effectiveData}
+                        columnDefs={columnDefs}
+                        defaultColDef={{
+                            ...defaultColDef,
+                            cellClass: cn(
+                                defaultColDef.cellClass,
+                                'px-3 transition-colors duration-200'
+                            )
+                        }}
+                        context={gridContext}
+                        animateRows={true}
+                        rowSelection="single"
+                        pagination={false}
+                        headerHeight={36}
+                        autoSizeStrategy={{ type: 'fitCellContents' }}
+                    />
                 </div>
             )}
         </div>
-    )
-}
-
-/* ── Table row ────────────────────────────────────────────────────── */
-
-function DataRow({ row, idx, visibleColumns, diff }) {
-    const isOdd = idx % 2 === 0
-    return (
-        <tr className={cn(
-            'hover:bg-gray-800 transition-colors duration-75',
-            isOdd ? 'bg-gray-950' : 'bg-gray-900',
-        )}>
-            <td className="px-2 py-1.5 text-center text-gray-600 border-r border-gray-800 font-mono tabular-nums">
-                {idx + 1}
-            </td>
-            {visibleColumns.map((col) => (
-                <td key={col} className="px-3 py-1.5 border-b border-gray-800 max-w-xs">
-                    <Cell col={col} row={row} diff={diff} />
-                </td>
-            ))}
-        </tr>
-    )
-}
-
-/* ── Cell renderer ────────────────────────────────────────────────── */
-
-function Cell({ col, row, diff }) {
-    const value = row[col]
-
-    // Metric columns — colored badge + diff
-    if (METRIC_COLUMNS.includes(col)) {
-        const cellDiff = diff?.get(col)
-        const hasDiff = cellDiff && cellDiff.direction !== 'same'
-        return (
-            <span
-                className={cn(
-                    'flex items-center gap-1.5 rounded px-1',
-                    hasDiff && cellDiff.direction === 'up' && 'bg-green-950',
-                    hasDiff && cellDiff.direction === 'down' && 'bg-red-950',
-                )}
-            >
-                <MetricBadge value={value} />
-                {hasDiff && (
-                    <span className={cn(
-                        'text-[10px] font-mono tabular-nums',
-                        cellDiff.direction === 'up' ? 'text-green-400' : 'text-red-400',
-                    )}>
-                        {cellDiff.direction === 'up' ? '▲' : '▼'}
-                        {Math.abs(cellDiff.delta).toFixed(4)}
-                    </span>
-                )}
-            </span>
-        )
-    }
-
-    // List columns
-    if (LIST_COLS.includes(col)) {
-        return <PillList value={value} />
-    }
-
-    // Boolean columns
-    if (BOOL_COLS.includes(col)) {
-        return <span className="text-sm">{formatBoolean(value)}</span>
-    }
-
-    // Question / long text
-    if (col === 'question' || col === 'reformulated_question') {
-        return (
-            <span className="block text-gray-200 leading-relaxed" style={{ maxWidth: '26rem' }}>
-                {value || <span className="text-gray-600">—</span>}
-            </span>
-        )
-    }
-
-    // Type — small badge
-    if (col === 'type') {
-        return value ? (
-            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-800 text-gray-300 border border-gray-700">
-                {value}
-            </span>
-        ) : <span className="text-gray-600">—</span>
-    }
-
-    // Default scalar
-    return (
-        <span className={cn('font-mono', value !== null && value !== undefined ? 'text-gray-300' : 'text-gray-600')}>
-            {value ?? '—'}
-        </span>
     )
 }

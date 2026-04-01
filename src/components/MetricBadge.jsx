@@ -1,10 +1,10 @@
 import { formatMetric, getMetricColor } from '../utils/formatUtils'
 
 const COLOR_MAP = {
-    green: 'bg-green-900 text-green-300',
-    yellow: 'bg-yellow-900 text-yellow-300',
-    red: 'bg-red-900 text-red-300',
-    grey: 'bg-gray-700 text-gray-400',
+    green: 'bg-[var(--metric-green-bg)] text-[var(--metric-green-text)] border-[var(--metric-green-border)]',
+    yellow: 'bg-[var(--metric-yellow-bg)] text-[var(--metric-yellow-text)] border-[var(--metric-yellow-border)]',
+    red: 'bg-[var(--metric-red-bg)] text-[var(--metric-red-text)] border-[var(--metric-red-border)]',
+    grey: 'bg-[var(--metric-grey-bg)] text-[var(--metric-grey-text)] border-[var(--metric-grey-border)]',
 }
 
 /**
@@ -15,7 +15,7 @@ export default function MetricBadge({ value }) {
     const color = getMetricColor(value)
     return (
         <span
-            className={`inline-block px-1.5 py-0.5 rounded text-xs font-mono tabular-nums ${COLOR_MAP[color]}`}
+            className={`inline-block px-1.5 py-0.5 rounded-md text-[10px] font-black font-mono tabular-nums border transition-colors ${COLOR_MAP[color]}`}
         >
             {formatMetric(value)}
         </span>

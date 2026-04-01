@@ -5,6 +5,8 @@ import {
 } from 'recharts'
 import { LayoutDashboard, TrendingUp, Target, Activity, ArrowLeft, Loader2, AlertCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useTheme } from '../context/ThemeContext'
+import ThemeToggle from './ThemeToggle'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
@@ -34,6 +36,7 @@ export default function AnalyticsDashboard() {
     const [scatterData, setScatterData] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const { theme } = useTheme()
 
     useEffect(() => {
         const fetchAnalytics = async () => {
@@ -64,7 +67,6 @@ export default function AnalyticsDashboard() {
         fetchAnalytics()
     }, [])
 
-    // ── Aggregates for Global Health ──────────────────────────────────────
     const globalStats = useMemo(() => {
         if (trends.length === 0) return {}
         const latest = trends[trends.length - 1]
@@ -81,68 +83,70 @@ export default function AnalyticsDashboard() {
     }, [trends])
 
     if (loading) return (
-        <div className="flex flex-col items-center justify-center h-full bg-gray-950 text-gray-400">
-            <Loader2 className="h-8 w-8 animate-spin mb-4 text-amber-500" />
-            <p className="text-sm font-medium animate-pulse">Computing Global Analytics...</p>
+        <div className="flex flex-col items-center justify-center h-full bg-[var(--bg-app)] text-[var(--text-muted)]">
+            <Loader2 className="h-8 w-8 animate-spin mb-4 text-[var(--accent)]" />
+            <p className="text-sm font-medium animate-pulse">Computing Intelligence Layers...</p>
         </div>
     )
 
     if (error) return (
-        <div className="flex flex-col items-center justify-center h-full bg-gray-950 text-red-400 p-6 text-center">
+        <div className="flex flex-col items-center justify-center h-full bg-[var(--bg-app)] text-red-500 p-6 text-center">
             <AlertCircle className="h-12 w-12 mb-4 opacity-50" />
-            <h3 className="text-lg font-bold text-white mb-2">Analytics Data Offline</h3>
+            <h3 className="text-lg font-bold text-[var(--text-main)] mb-2">Analytics Core Offline</h3>
             <p className="text-sm opacity-80 max-w-md mb-6">{error}</p>
-            <Link to="/" className="px-4 py-2 bg-gray-900 border border-gray-800 rounded hover:bg-gray-800 transition-colors flex items-center gap-2">
-                <ArrowLeft className="h-4 w-4" /> Return to Explorer
+            <Link to="/" className="px-4 py-2 bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-lg hover:border-[var(--accent)] transition-all flex items-center gap-2">
+                <ArrowLeft className="h-4 w-4" /> Return to Safety
             </Link>
         </div>
     )
 
     return (
-        <div className="flex flex-col h-full bg-gray-950 text-gray-100 overflow-y-auto scrollbar-thin">
+        <div className="flex flex-col h-full bg-[var(--bg-app)] text-[var(--text-main)] overflow-y-auto scrollbar-thin transition-colors">
             {/* Header */}
-            <header className="shrink-0 flex items-center justify-between px-6 py-4 bg-gray-950 border-b border-gray-800 sticky top-0 z-20 backdrop-blur-md bg-gray-950/80">
+            <header className="shrink-0 flex items-center justify-between px-6 py-4 bg-[var(--bg-header)] border-b border-[var(--border-main)] sticky top-0 z-20 shadow-sm transition-colors">
                 <div className="flex items-center gap-4">
-                    <Link to="/" className="p-2 hover:bg-gray-900 rounded-full transition-colors text-gray-400 hover:text-white">
+                    <Link to="/" className="p-2 hover:bg-gray-800/10 dark:hover:bg-white/5 rounded-full transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]">
                         <ArrowLeft className="h-5 w-5" />
                     </Link>
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight">System Analytics</h1>
-                        <p className="text-xs text-gray-500 uppercase tracking-widest font-semibold mt-0.5">Aggregate Performance & Sensitivity</p>
+                        <h1 className="text-xl font-extrabold tracking-tight">System Intelligence</h1>
+                        <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-widest font-bold mt-0.5">Aggregate Performance & Cross-Experiment Sensitivity</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-green-950/30 border border-green-900/50 rounded-full">
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-green-400">Live Insights</span>
+                <div className="flex items-center gap-4">
+                    <ThemeToggle />
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/20 rounded-full">
+                        <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                        </span>
+                        <span className="text-[9px] uppercase tracking-[0.2em] font-black text-green-600 dark:text-green-400">Live Insights</span>
+                    </div>
                 </div>
             </header>
 
             <main className="p-6 space-y-8 max-w-[1600px] mx-auto w-full">
-
                 {/* ── 1. GLOBAL HEALTH PANEL ────────────────────────────────────── */}
                 <section>
                     <div className="flex items-center gap-2 mb-4">
-                        <LayoutDashboard className="h-5 w-5 text-amber-500" />
-                        <h2 className="text-lg font-bold">Global Health Panel</h2>
+                        <LayoutDashboard className="h-5 w-5 text-[var(--accent)]" />
+                        <h2 className="text-lg font-black uppercase tracking-tight">Global Health Layer</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         {Object.entries(globalStats).map(([key, stat]) => (
-                            <div key={key} className="bg-gray-900/50 border border-gray-800 rounded-xl p-4 hover:border-gray-700 transition-colors group">
+                            <div key={key} className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-4 hover:border-[var(--accent)] transition-all group shadow-sm">
                                 <div className="flex justify-between items-start mb-2">
-                                    <span className="text-[10px] uppercase font-bold tracking-widest text-gray-500">{METRIC_LABELS[key]}</span>
-                                    <span className={`text-xs font-mono font-bold ${stat.current > 0.7 ? 'text-green-400' : stat.current > 0.5 ? 'text-amber-400' : 'text-red-400'}`}>
+                                    <span className="text-[10px] uppercase font-black tracking-widest text-[var(--text-muted)]">{METRIC_LABELS[key]}</span>
+                                    <span className={`text-[10px] font-mono font-black ${stat.current > 0.7 ? 'text-green-500' : stat.current > 0.5 ? 'text-amber-500' : 'text-red-500'}`}>
                                         {(stat.current * 100).toFixed(1)}%
                                     </span>
                                 </div>
                                 <div className="flex items-baseline gap-2 mb-4">
-                                    <span className="text-2xl font-mono font-bold tracking-tighter text-white">
+                                    <span className="text-2xl font-mono font-black tracking-tighter text-[var(--text-main)]">
                                         {stat.current?.toFixed(4)}
                                     </span>
                                 </div>
-                                <div className="h-10 w-full opacity-50 group-hover:opacity-100 transition-opacity">
+                                <div className="h-10 w-full opacity-40 group-hover:opacity-100 transition-opacity">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <AreaChart data={stat.trend}>
                                             <Area type="monotone" dataKey="value" stroke={METRIC_COLORS[key]} fill={METRIC_COLORS[key]} fillOpacity={0.1} strokeWidth={2} isAnimationActive={false} />
@@ -159,43 +163,42 @@ export default function AnalyticsDashboard() {
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                             <TrendingUp className="h-5 w-5 text-cyan-500" />
-                            <h2 className="text-lg font-bold">Trend & Evolution</h2>
+                            <h2 className="text-lg font-black uppercase tracking-tight">Trend & Evolution</h2>
                         </div>
                         <div className="flex gap-4">
                             {['mrr', 'recall', 'faithfulness', 'answer_correctness'].map(m => (
-                                <div key={m} className="flex items-center gap-1.5 grayscale hover:grayscale-0 transition-all opacity-60 hover:opacity-100 cursor-default">
-                                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: METRIC_COLORS[m] }} />
-                                    <span className="text-[10px] uppercase font-bold tracking-wider">{METRIC_LABELS[m]}</span>
+                                <div key={m} className="flex items-center gap-1.5 opacity-60 hover:opacity-100 transition-opacity">
+                                    <div className="w-2.5 h-2.5 rounded-full shadow-inner" style={{ backgroundColor: METRIC_COLORS[m] }} />
+                                    <span className="text-[9px] uppercase font-black tracking-widest text-[var(--text-muted)]">{METRIC_LABELS[m]}</span>
                                 </div>
                             ))}
                         </div>
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 h-[350px]">
-                            <h3 className="text-xs font-bold uppercase text-gray-500 mb-6 tracking-widest">Main Metrics Progress</h3>
+                        <div className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-5 h-[350px] shadow-sm">
+                            <h3 className="text-[10px] font-black uppercase text-[var(--text-muted)] mb-6 tracking-widest">Main Metrics Progress</h3>
                             <ResponsiveContainer width="100%" height="90%">
                                 <LineChart data={trends}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
-                                    <XAxis dataKey="timestamp" stroke="#525252" fontSize={10} tickLine={false} axisLine={false} dy={10} />
-                                    <YAxis stroke="#525252" fontSize={10} tickLine={false} axisLine={false} domain={[0, 1]} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-main)" vertical={false} />
+                                    <XAxis dataKey="timestamp" stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} dy={10} />
+                                    <YAxis stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} domain={[0, 1]} />
                                     <Tooltip
-                                        contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #262626', borderRadius: '8px', fontSize: '12px' }}
-                                        itemStyle={{ fontSize: '11px', padding: '2px 0' }}
+                                        contentStyle={{ backgroundColor: 'var(--bg-panel)', border: '1px solid var(--border-main)', borderRadius: '12px', fontSize: '11px', color: 'var(--text-main)', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                     />
                                     <Line type="monotone" dataKey="mrr_average" stroke={METRIC_COLORS.mrr} strokeWidth={3} dot={{ r: 4, strokeWidth: 0, fill: METRIC_COLORS.mrr }} activeDot={{ r: 6 }} name="MRR" />
                                     <Line type="monotone" dataKey="recall_average" stroke={METRIC_COLORS.recall} strokeWidth={3} dot={{ r: 4, strokeWidth: 0, fill: METRIC_COLORS.recall }} activeDot={{ r: 6 }} name="Recall" />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
-                        <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 h-[350px]">
-                            <h3 className="text-xs font-bold uppercase text-gray-500 mb-6 tracking-widest">Quality & Trust Trends</h3>
+                        <div className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-5 h-[350px] shadow-sm">
+                            <h3 className="text-[10px] font-black uppercase text-[var(--text-muted)] mb-6 tracking-widest">Quality & Trust Trends</h3>
                             <ResponsiveContainer width="100%" height="90%">
                                 <LineChart data={trends}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
-                                    <XAxis dataKey="timestamp" stroke="#525252" fontSize={10} tickLine={false} axisLine={false} dy={10} />
-                                    <YAxis stroke="#525252" fontSize={10} tickLine={false} axisLine={false} domain={[0, 1]} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-main)" vertical={false} />
+                                    <XAxis dataKey="timestamp" stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} dy={10} />
+                                    <YAxis stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} domain={[0, 1]} />
                                     <Tooltip
-                                        contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #262626', borderRadius: '8px', fontSize: '12px' }}
+                                        contentStyle={{ backgroundColor: 'var(--bg-panel)', border: '1px solid var(--border-main)', borderRadius: '12px', fontSize: '11px', color: 'var(--text-main)', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                     />
                                     <Line type="monotone" dataKey="faithfulness_average" stroke={METRIC_COLORS.faithfulness} strokeWidth={3} dot={{ r: 4, strokeWidth: 0, fill: METRIC_COLORS.faithfulness }} name="Faithfulness" />
                                     <Line type="monotone" dataKey="answer_correctness_average" stroke={METRIC_COLORS.answer_correctness} strokeWidth={3} dot={{ r: 4, strokeWidth: 0, fill: METRIC_COLORS.answer_correctness }} name="Correctness" />
@@ -209,20 +212,19 @@ export default function AnalyticsDashboard() {
                 <section>
                     <div className="flex items-center gap-2 mb-4">
                         <Target className="h-5 w-5 text-indigo-500" />
-                        <h2 className="text-lg font-bold">Retrieval / Quality Alignment</h2>
+                        <h2 className="text-lg font-black uppercase tracking-tight">Retrieval / Quality Alignment</h2>
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 h-[400px]">
-                            <h3 className="text-xs font-bold uppercase text-gray-500 mb-6 tracking-widest">Recall vs Faithfulness</h3>
+                        <div className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-5 h-[400px] shadow-sm">
+                            <h3 className="text-[10px] font-black uppercase text-[var(--test-muted)] mb-6 tracking-widest">Recall vs Faithfulness</h3>
                             <ResponsiveContainer width="100%" height="90%">
                                 <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                                    <CartesianGrid stroke="#262626" strokeDasharray="3 3" />
-                                    <XAxis type="number" dataKey="recall" name="Recall" stroke="#525252" fontSize={10} domain={[0, 1]} label={{ value: 'Recall', position: 'bottom', offset: 0, fontSize: 10, fill: '#525252' }} />
-                                    <YAxis type="number" dataKey="faithfulness" name="Faithfulness" stroke="#525252" fontSize={10} domain={[0, 1]} label={{ value: 'Faithfulness', angle: -90, position: 'left', offset: 10, fontSize: 10, fill: '#525252' }} />
+                                    <CartesianGrid stroke="var(--border-main)" strokeDasharray="3 3" />
+                                    <XAxis type="number" dataKey="recall" name="Recall" stroke="var(--text-muted)" fontSize={10} domain={[0, 1]} label={{ value: 'Recall', position: 'bottom', offset: 0, fontSize: 10, fill: 'var(--text-muted)' }} />
+                                    <YAxis type="number" dataKey="faithfulness" name="Faithfulness" stroke="var(--text-muted)" fontSize={10} domain={[0, 1]} label={{ value: 'Faithfulness', angle: -90, position: 'left', offset: 10, fontSize: 10, fill: 'var(--text-muted)' }} />
                                     <Tooltip
                                         cursor={{ strokeDasharray: '3 3' }}
-                                        contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #262626', borderRadius: '8px', fontSize: '11px' }}
-                                        itemStyle={{ color: '#f3f4f6' }}
+                                        contentStyle={{ backgroundColor: 'var(--bg-panel)', border: '1px solid var(--border-main)', borderRadius: '12px', fontSize: '11px', color: 'var(--text-main)' }}
                                     />
                                     <Scatter name="Questions" data={scatterData}>
                                         {scatterData.map((entry, index) => (
@@ -232,17 +234,16 @@ export default function AnalyticsDashboard() {
                                 </ScatterChart>
                             </ResponsiveContainer>
                         </div>
-                        <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 h-[400px]">
-                            <h3 className="text-xs font-bold uppercase text-gray-500 mb-6 tracking-widest">MRR vs Answer Correctness</h3>
+                        <div className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-5 h-[400px] shadow-sm">
+                            <h3 className="text-[10px] font-black uppercase text-[var(--text-muted)] mb-6 tracking-widest">MRR vs Answer Correctness</h3>
                             <ResponsiveContainer width="100%" height="90%">
                                 <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                                    <CartesianGrid stroke="#262626" strokeDasharray="3 3" />
-                                    <XAxis type="number" dataKey="mrr" name="MRR" stroke="#525252" fontSize={10} domain={[0, 1]} label={{ value: 'MRR', position: 'bottom', offset: 0, fontSize: 10, fill: '#525252' }} />
-                                    <YAxis type="number" dataKey="answer_correctness" name="Correctness" stroke="#525252" fontSize={10} domain={[0, 1]} label={{ value: 'Correctness', angle: -90, position: 'left', offset: 10, fontSize: 10, fill: '#525252' }} />
+                                    <CartesianGrid stroke={theme === 'dark' ? '#262626' : '#e5e7eb'} strokeDasharray="3 3" />
+                                    <XAxis type="number" dataKey="mrr" name="MRR" stroke={theme === 'dark' ? '#525252' : '#9ca3af'} fontSize={10} domain={[0, 1]} label={{ value: 'MRR', position: 'bottom', offset: 0, fontSize: 10, fill: 'var(--text-muted)' }} />
+                                    <YAxis type="number" dataKey="answer_correctness" name="Correctness" stroke={theme === 'dark' ? '#525252' : '#9ca3af'} fontSize={10} domain={[0, 1]} label={{ value: 'Correctness', angle: -90, position: 'left', offset: 10, fontSize: 10, fill: 'var(--text-muted)' }} />
                                     <Tooltip
                                         cursor={{ strokeDasharray: '3 3' }}
-                                        contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #262626', borderRadius: '8px', fontSize: '11px' }}
-                                        itemStyle={{ color: '#f3f4f6' }}
+                                        contentStyle={{ backgroundColor: 'var(--bg-app)', border: '1px solid var(--border-main)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-main)' }}
                                     />
                                     <Scatter name="Questions" data={scatterData}>
                                         {scatterData.map((entry, index) => (
@@ -259,27 +260,27 @@ export default function AnalyticsDashboard() {
                 <section className="pb-12">
                     <div className="flex items-center gap-2 mb-4">
                         <Activity className="h-5 w-5 text-emerald-500" />
-                        <h2 className="text-lg font-bold">Top-K Sensitivity Curve</h2>
+                        <h2 className="text-lg font-black uppercase tracking-tight">K-Factor Sensitivity</h2>
                     </div>
-                    <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 h-[450px]">
+                    <div className="bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl p-6 h-[450px] shadow-sm">
                         <div className="flex items-center justify-between mb-8">
                             <div>
-                                <h3 className="text-xs font-bold uppercase text-gray-500 mb-1 tracking-widest">Retrieval Depth Optimization</h3>
-                                <p className="text-[10px] text-gray-600">Finding the point of diminishing returns for top_k parameter</p>
+                                <h3 className="text-[10px] font-black uppercase text-[var(--text-muted)] mb-1 tracking-widest">Retrieval Depth Optimization</h3>
+                                <p className="text-[10px] text-[var(--text-muted)]">Finding the point of diminishing returns for top_k parameter</p>
                             </div>
                         </div>
                         <ResponsiveContainer width="100%" height="80%">
                             <LineChart data={topkData} margin={{ top: 5, right: 30, left: 20, bottom: 20 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
-                                <XAxis dataKey="top_k" stroke="#525252" fontSize={11} label={{ value: 'K-Value (Depth)', position: 'bottom', offset: -10, fontSize: 11, fill: '#525252' }} />
-                                <YAxis stroke="#525252" fontSize={11} domain={[0, 1]} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-main)" vertical={false} />
+                                <XAxis dataKey="top_k" stroke="var(--text-muted)" fontSize={11} label={{ value: 'K-Value (Depth)', position: 'bottom', offset: -10, fontSize: 11, fill: 'var(--text-muted)' }} />
+                                <YAxis stroke="var(--text-muted)" fontSize={11} domain={[0, 1]} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #262626', borderRadius: '8px' }}
+                                    contentStyle={{ backgroundColor: 'var(--bg-panel)', border: '1px solid var(--border-main)', borderRadius: '12px', fontSize: '11px', color: 'var(--text-main)' }}
                                 />
-                                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' }} />
-                                <Line type="monotone" dataKey="recall" stroke={METRIC_COLORS.recall} strokeWidth={4} name="Recall (Retrieval)" dot={{ r: 5 }} />
-                                <Line type="monotone" dataKey="mrr" stroke={METRIC_COLORS.mrr} strokeWidth={2} name="MRR (Relevance)" strokeDasharray="5 5" />
-                                <Line type="monotone" dataKey="faithfulness" stroke={METRIC_COLORS.faithfulness} strokeWidth={2} name="Faithfulness (Hallucination)" />
+                                <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '9px', textTransform: 'uppercase', fontWeight: '900', letterSpacing: '0.1em' }} />
+                                <Line type="monotone" dataKey="recall" stroke={METRIC_COLORS.recall} strokeWidth={4} name="Recall" dot={{ r: 5 }} />
+                                <Line type="monotone" dataKey="mrr" stroke={METRIC_COLORS.mrr} strokeWidth={2} name="MRR" strokeDasharray="5 5" />
+                                <Line type="monotone" dataKey="faithfulness" stroke={METRIC_COLORS.faithfulness} strokeWidth={2} name="Faith" />
                                 <Line type="monotone" dataKey="ndcg" stroke={METRIC_COLORS.ndcg} strokeWidth={2} name="NDCG" strokeDasharray="3 3" />
                             </LineChart>
                         </ResponsiveContainer>

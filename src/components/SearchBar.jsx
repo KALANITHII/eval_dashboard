@@ -20,9 +20,9 @@ export default function SearchBar({ value, onChange }) {
                 placeholder="Search experiments…"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-700 rounded text-gray-100 placeholder-gray-500
-                   text-sm pl-8 pr-3 py-1.5 focus:outline-none focus:border-amber-500
-                   focus:ring-1 focus:ring-amber-500 transition-colors"
+                className="w-full bg-[var(--bg-app)] border border-[var(--border-main)] rounded-lg text-[var(--text-main)] placeholder-[var(--text-muted)]
+                   text-xs pl-8 pr-3 py-2 focus:outline-none focus:border-[var(--accent)]
+                   focus:ring-2 focus:ring-[var(--accent)]/20 transition-all shadow-sm"
             />
         </div>
     )

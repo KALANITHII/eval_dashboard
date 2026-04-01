@@ -25,11 +25,11 @@ export default function ExportCSVButton({ tableName }) {
             onClick={handleClick}
             disabled={disabled}
             className={[
-                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors duration-100',
-                'focus:outline-none focus:ring-1 focus:ring-amber-500',
+                'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200',
+                'focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 shadow-sm',
                 disabled
-                    ? 'bg-gray-800 border border-gray-700 text-gray-600 cursor-not-allowed'
-                    : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-amber-500 hover:text-amber-400 cursor-pointer',
+                    ? 'bg-[var(--bg-card)] border border-[var(--border-main)] text-[var(--text-muted)] cursor-not-allowed opacity-50'
+                    : 'bg-[var(--bg-app)] border border-[var(--border-main)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer',
             ].join(' ')}
         >
             {clicked ? (

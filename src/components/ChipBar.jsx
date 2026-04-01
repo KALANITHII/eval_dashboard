@@ -96,16 +96,16 @@ function FilterDropdown({ col, indexRows, selectedValues, onToggle }) {
                 ref={buttonRef}
                 onClick={toggleOpen}
                 className={[
-                    'px-2.5 py-1 rounded text-xs font-medium transition-colors duration-100 flex items-center gap-1.5',
-                    'focus:outline-none focus:ring-1 focus:ring-amber-500',
+                    'px-2.5 py-1 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5',
+                    'focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30',
                     active
-                        ? 'bg-amber-400 text-gray-950 border border-amber-400'
-                        : 'bg-transparent border border-gray-600 text-gray-400 hover:border-gray-400 hover:text-gray-200',
+                        ? 'bg-[var(--accent)] text-white shadow-lg shadow-amber-500/20 border border-[var(--accent)]'
+                        : 'bg-transparent border border-[var(--border-main)] text-[var(--text-muted)] hover:border-[var(--text-main)] hover:text-[var(--text-main)]',
                 ].join(' ')}
             >
                 {col.label}
                 {active && (
-                    <span className="bg-gray-950 text-amber-400 px-1 rounded-full text-[10px] min-w-[14px]">
+                    <span className="bg-white/20 dark:bg-black/20 px-1.5 rounded-md text-[9px] font-black min-w-[16px]">
                         {selectedValues.length}
                     </span>
                 )}
@@ -118,7 +118,7 @@ function FilterDropdown({ col, indexRows, selectedValues, onToggle }) {
                 <div
                     ref={dropdownRef}
                     style={{ position: 'fixed', top: coords.top, left: coords.left }}
-                    className="z-[100] w-48 bg-gray-900 border border-gray-700 rounded shadow-2xl py-1 max-h-60 overflow-y-auto"
+                    className="z-[100] w-48 bg-[var(--bg-panel)] border border-[var(--border-main)] rounded-xl shadow-2xl py-1.5 max-h-60 overflow-y-auto scrollbar-thin transition-colors"
                 >
                     {uniqueValues.length === 0 ? (
                         <div className="px-3 py-2 text-xs text-gray-500">No values found</div>
@@ -126,13 +126,13 @@ function FilterDropdown({ col, indexRows, selectedValues, onToggle }) {
                         uniqueValues.map((val) => (
                             <label
                                 key={val}
-                                className="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 cursor-pointer"
+                                className="flex items-center gap-2 px-3 py-2 text-xs text-[var(--text-main)] hover:bg-gray-800/10 dark:hover:bg-white/5 cursor-pointer transition-colors"
                             >
                                 <input
                                     type="checkbox"
                                     checked={selectedValues.includes(val)}
                                     onChange={() => onToggle(val)}
-                                    className="accent-amber-400 h-3 w-3 rounded focus:ring-0"
+                                    className="accent-[var(--accent)] h-3.5 w-3.5 rounded-md focus:ring-0"
                                 />
                                 <span className="truncate font-mono">
                                     {typeof val === 'number' ? val.toFixed(4).replace(/\.?0+$/, '') : String(val)}
