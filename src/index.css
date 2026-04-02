@@ -3,28 +3,21 @@
 @tailwind utilities;
 
 :root {
-    /* Light Theme (New Default) */
+    /* Light Theme */
     --bg-app: #f8fafc;
-    /* slate-50 */
     --bg-header: #ffffff;
     --bg-panel: #ffffff;
     --bg-card: #f1f5f9;
-    /* slate-100 */
     --border-main: #e2e8f0;
-    /* slate-200 */
     --text-main: #0f172a;
-    /* slate-900 */
     --text-muted: #64748b;
-    /* slate-500 */
     --accent: #d97706;
-    /* amber-600 */
     --accent-muted: rgba(217, 119, 6, 0.08);
 
     --grid-bg: #ffffff;
     --grid-header: #f8fafc;
     --grid-border: #e2e8f0;
 
-    /* Diffs & Metrics (Light Optimized) */
     --diff-up-bg: rgba(34, 197, 94, 0.12);
     --diff-up-text: #16a34a;
     --diff-down-bg: rgba(239, 68, 68, 0.12);
@@ -46,26 +39,19 @@
 
 .dark-theme {
     --bg-app: #020617;
-    /* slate-950 */
     --bg-header: #020617;
     --bg-panel: #0f172a;
-    /* slate-900 */
     --bg-card: #1e293b;
-    /* slate-800 */
     --border-main: #1e293b;
     --text-main: #f1f5f9;
-    /* slate-100 */
     --text-muted: #94a3b8;
-    /* slate-400 */
     --accent: #f59e0b;
-    /* amber-500 */
     --accent-muted: rgba(245, 158, 11, 0.15);
 
     --grid-bg: #0f172a;
     --grid-header: #020617;
     --grid-border: #1e293b;
 
-    /* Diffs & Metrics (Dark Optimized) */
     --diff-up-bg: rgba(74, 222, 128, 0.15);
     --diff-up-text: #4ade80;
     --diff-down-bg: rgba(248, 113, 113, 0.15);
@@ -86,12 +72,11 @@
 }
 
 @layer base {
-
     html,
     body,
     #root {
         height: 100%;
-        overflow: hidden;
+        /* overflow: hidden removed — each panel manages its own scrolling */
     }
 
     body {
@@ -101,16 +86,17 @@
         font-size: 14px;
         line-height: 1.5;
         transition: background-color 0.3s ease, color 0.3s ease;
+        overflow: hidden; /* only the body clips, inner panels scroll themselves */
     }
 
     * {
         box-sizing: border-box;
     }
 
-    /* Custom scrollbar */
+    /* Thin, stylish scrollbars everywhere */
     ::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
+        width: 5px;
+        height: 5px;
     }
 
     ::-webkit-scrollbar-track {
@@ -120,21 +106,40 @@
     ::-webkit-scrollbar-thumb {
         background: var(--border-main);
         border-radius: 10px;
+        transition: background 0.2s;
     }
 
     ::-webkit-scrollbar-thumb:hover {
         background: var(--text-muted);
     }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
 }
 
 @layer utilities {
+    /* Scrollable but hidden scrollbar for chip rows */
+    .scrollbar-none {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Horizontal fade-off hint on chip bar */
     .chip-fade-right {
         -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
         mask-image: linear-gradient(to right, black 85%, transparent 100%);
     }
+
+    /* Used on flex children that must shrink below their content size */
+    .min-h-0 { min-height: 0; }
+    .min-w-0 { min-width: 0; }
 }
 
-/* AG Grid Global Overrides */
+/* ── AG Grid Global Overrides ────────────────────────────────────── */
 .ag-theme-balham,
 .ag-theme-balham-dark {
     --ag-background-color: var(--grid-bg);
@@ -145,9 +150,10 @@
     --ag-foreground-color: var(--text-main);
     --ag-secondary-foreground-color: var(--text-muted);
     --ag-border-radius: 8px;
+    height: 100%; /* critical: grid fills its flex parent */
 }
 
-/* Force AG Grid internal backgrounds to prevent unexpected white areas */
+/* Prevent white flash on internal AG grid elements */
 .ag-theme-balham .ag-root-wrapper,
 .ag-theme-balham-dark .ag-root-wrapper,
 .ag-theme-balham .ag-root-wrapper-body,
@@ -175,8 +181,12 @@
     color: var(--text-muted) !important;
 }
 
+.ag-root-wrapper {
+    height: 100% !important;
+}
+
 .ag-row {
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 
 .ag-row-selected {
@@ -189,10 +199,10 @@
     left: 0;
     top: 0;
     bottom: 0;
-    width: 4px;
+    width: 3px;
     background-color: var(--accent);
     z-index: 10;
-    box-shadow: 2px 0 10px var(--accent);
+    box-shadow: 2px 0 8px var(--accent);
 }
 
 .ag-header-cell-text {

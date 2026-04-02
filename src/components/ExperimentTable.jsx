@@ -165,7 +165,7 @@ export default function ExperimentTable({
     const isFiltered = filteredData !== null && shownRows !== totalRows
 
     return (
-        <div className="flex flex-col flex-1 overflow-hidden border-t border-[var(--border-main)] min-h-0 bg-[var(--bg-app)]">
+        <div className="flex flex-col h-full overflow-hidden bg-[var(--bg-app)]">
             {/* ── Toolbar ─────────────────────────────────────────────── */}
             <div className="flex items-center justify-between gap-4 px-4 py-2 bg-[var(--bg-header)] shrink-0 border-b border-[var(--border-main)] shadow-sm z-10">
                 <div className="flex items-center gap-3">
@@ -244,7 +244,7 @@ export default function ExperimentTable({
                 </div>
             ) : (
                 <div className={cn(
-                    "flex-1 w-full transition-colors",
+                    "flex-1 min-h-0 w-full transition-colors",
                     theme === 'dark' ? 'ag-theme-balham-dark' : 'ag-theme-balham'
                 )}>
                     <AgGridReact
