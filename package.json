@@ -4,8 +4,8 @@
     "version": "0.1.0",
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "dev:all": "python3 src/server.py & vite",
+        "dev": "python3 src/server.py & SERVER_PID=$!; trap 'kill $SERVER_PID 2>/dev/null' EXIT; vite",
+        "dev:frontend": "vite",
         "build": "vite build",
         "preview": "vite preview"
     },
